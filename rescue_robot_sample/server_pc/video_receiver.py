@@ -7,6 +7,7 @@ from collections import deque
 import threading
 from pyzbar import pyzbar # 精度向上目的
 # from .server_comm import receive_message
+from PIL import ImageDraw, ImageFont, Image
 
 class CameraServer:
     # 定数をクラス変数として定義し、インスタンス生成不要にする
@@ -314,7 +315,34 @@ class Display: # クラス名を'display'から'Display'に変更 (PEP8準拠)
     def draw_text(self, avg_latency):
         if self.__window_data is not None:
             if self.qr_result:
-                cv2.putText(self.__window_data, self.qr_result, (10, 50), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (0, 0, 255), 2, cv2.LINE_AA)
+                # cv2.putText(self.__window_data, self.qr_result, (10, 50), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (0, 0, 255), 2, cv2.LINE_AA)
+                # OpenCV画像(BGR ndarray) → PIL画像(RGB)
+                pil_img = Image.fromarray(
+                    cv2.cvtColor(self.__window_data, cv2.COLOR_BGR2RGB)
+                )
+
+                draw = ImageDraw.Draw(pil_img)
+
+                font = ImageFont.truetype(
+                    "C:/Windows/Fonts/meiryo.ttc",
+                    30
+                )
+
+                draw.text(
+                    (10, 10),
+                    self.qr_result,
+                    font=font,
+                    fill=(255, 0, 0),
+                    stroke_width=2,
+                    stroke_fill=(255, 0, 0)
+                )
+
+                # PIL画像(RGB) → OpenCV画像(BGR)
+                self.__window_data = cv2.cvtColor(
+                    np.array(pil_img),
+                    cv2.COLOR_RGB2BGR
+                )
+                # pass
             # cv2.putText(self.__window_data, f"Avg Latency: {avg_latency:.1f} ms", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (0, 255, 0), 2, cv2.LINE_AA)
 
     def draw_bbox(self):
@@ -372,7 +400,7 @@ class Display: # クラス名を'display'から'Display'に変更 (PEP8準拠)
             
         else: # camera_data_bytes が None の場合（まだデータが来ていない、またはエラー）
             self.__window_data = np.zeros((480, 640, 3), dtype=np.uint8) # 黒い画面を表示
-            self.draw_text(avg_latency) # レイテンシだけ表示
+            # self.draw_text(avg_latency) # レイテンシだけ表示
 
         cv2.imshow("Camera Feed", self.__window_data)
         # cv2.waitKey(1) は keyboard_processing に移動させるので、ここから削除
